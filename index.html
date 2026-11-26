@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YerelStüdyo — Hepsi Bir Arada Dosya ve Medya Araçları</title>
+  <meta name="description" content="Tamamen tarayıcınızda çalışan, gizlilik odaklı PDF bölücü, video/ses dönüştürücü, doküman dönüştürücü, fotoğraf düzenleyici ve finans araçları.">
+
+  <!-- Pre-paint theme bootstrap (defaults to dark) -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('yerelstudyo_theme');
+        var allowed = ['dark', 'light', 'red', 'blue', 'yellow', 'green'];
+        document.documentElement.dataset.theme = allowed.indexOf(saved) !== -1 ? saved : 'dark';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    })();
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Custom Styles & 6-Theme Variables -->
+  <link rel="stylesheet" href="./style.css">
+
+  <!-- Client-Side Libraries (FFmpeg.wasm and Transformers.js are lazy-loaded only on demand) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+
+  <!-- Modular Vanilla JS -->
+  <script defer src="./js/utils.js"></script>
+  <script defer src="./js/pdf-splitter.js"></script>
+  <script defer src="./js/video-converter.js"></script>
+  <script defer src="./js/doc-converter.js"></script>
+  <script defer src="./js/ytdlp-builder.js"></script>
+  <script defer src="./js/bg-remover.js"></script>
+  <script defer src="./js/image-resizer.js"></script>
+  <script defer src="./js/finance-calc.js"></script>
+  <script defer src="./js/inflation-page.js"></script>
+  <script defer src="./js/app.js"></script>
+</head>
+<body class="min-h-screen antialiased flex flex-col">
+  <!-- Ambient Top Gradient -->
+  <div class="ambient-glow pointer-events-none fixed inset-x-0 top-0 h-96 -z-10"></div>
+
+  <!-- Header -->
+  <header class="app-header border-b backdrop-blur-xl sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col gap-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="brand-badge w-10 h-10 rounded-xl flex items-center justify-center shadow-lg shrink-0">
+            <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">YerelStüdyo</h1>
+            <p class="text-xs text-slate-400">Hepsi Bir Arada Dosya, Medya, Fotoğraf ve Finans Araçları</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Privacy Badge -->
+          <div class="privacy-badge inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-medium">
+            <span class="relative flex h-2 w-2 shrink-0">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+            </span>
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+            </svg>
+            <span>Dosyalarınız cihazınızdan dışarı çıkmaz, %100 tarayıcınızda işlenir</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6-Theme Switcher Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+        <span class="text-[11px] text-slate-400 font-medium">Görünüm Teması:</span>
+        <div id="theme-switcher" role="group" aria-label="Tema seçimi" class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-theme-choice="dark" class="theme-btn px-2.5 py-1 rounded-lg text-[11px] font-medium border flex items-center gap-1.5 transition-all">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-500"></span>
+            <span>Karanlık</span>
+          </button>
+          <button type="button" data-theme-choice="light" class="theme-btn px-2.5 py-1 rounded-lg text-[11px] font-medium border flex items-center gap-1.5 transition-all">
+            <span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-400"></span>
+            <span>Parlak</span>
+          </button>
+          <button type="button" data-theme-choice="red" class="theme-btn px-2.5 py-1 rounded-lg text-[11px] font-medium border flex items-center gap-1.5 transition-all">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span>Kırmızı</span>
+          </button>
+          <button type="button" data-theme-choice="blue" class="theme-btn px-2.5 py-1 rounded-lg text-[11px] font-medium border flex items-center gap-1.5 transition-all">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+            <span>Mavi</span>
+          </button>
+          <button type="button" data-theme-choice="yellow" class="theme-btn px-2.5 py-1 rounded-lg text-[11px] font-medium border flex items-center gap-1.5 transition-all">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-amber-600"></span>
+            <span>Sarı</span>
+          </button>
+          <button type="button" data-theme-choice="green" class="theme-btn px-2.5 py-1 rounded-lg text-[11px] font-medium border flex items-center gap-1.5 transition-all">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span>Yeşil</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- Primary Navigation Tabs (8 Modules) -->
+    <nav role="tablist" aria-label="Araç Modülleri" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6 sm:mb-8">
+      <button type="button" role="tab" aria-selected="true" aria-controls="panel-pdf" data-tab="pdf"
+        class="app-tab active group flex items-center gap-2.5 px-3.5 py-3 rounded-xl border text-left transition-all">
+        <span class="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+          </svg>
+        </span>
+        <span class="min-w-0">
+          <span class="block text-xs sm:text-sm font-semibold text-white truncate">PDF Bölücü</span>
+          <span class="block text-[11px] text-slate-400 truncate">Sayfa ve MB Bazlı</span>
+        </span>
+      </button>
+
+      <button type="button" role="tab" aria-selected="false" aria-controls="panel-video" data-tab="video"
+        class="app-tab group flex items-center gap-2.5 px-3.5 py-3 rounded-xl border text-left transition-all">
+        <span class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z" />
+          </svg>
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white">
+            <span class="truncate">Video &amp; Ses</span>
+            <span id="video-tab-dot" title="FFmpeg motoru sekme açıldığında yüklenir" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
+          </span>
+          <span class="block text-[11px] text-slate-400 truncate">MP4, MKV, GIF, MP3</span>
+        </span>
+      </button>
+
+      <button type="button" role="tab" aria-selected="false" aria-controls="panel-docs" data-tab="docs"
+        class="app-tab group flex items-center gap-2.5 px-3.5 py-3 rounded-xl border text-left transition-all">
+        <span class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+          </svg>
+        </span>
+        <span class="min-w-0">
+          <span class="block text-xs sm:text-sm font-semibold text-white truncate">Dokümanlar</span>
+          <span class="block text-[11px] text-slate-400 truncate">Word, MD, Excel, PDF</span>
+        </span>
+      </button>
+
+      <button type="button" role="tab" aria-selected="false" aria-controls="panel-ytdlp" data-tab="ytdlp"
+        class="app-tab group flex items-center gap-2.5 px-3.5 py-3 rounded-xl border text-left transition-all">
+        <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m6.75 7.5 3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0 0 21 18V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v12a2.25 2.25 0 0 0 2.25 2.25Z" />
+          </svg>
+        </span>
+        <span class="min-w-0">
+          <span class="block text-xs sm:text-sm font-semibold text-white truncate">Video İndirme</span>
+          <span class="block text-[11px] text-slate-400 truncate">yt-dlp Komut Üretici</span>
+        </span>
+      </button>
+
+      <button type="button" role="tab" aria-selected="false" aria-controls="panel-bgremove" data-tab="bgremove"
+        class="app-tab group flex items-center gap-2.5 px-3.5 py-3 rounded-xl border text-left transition-all">
+        <span class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z" />
+          </svg>
+        </span>
+        <span class="min-w-0">
+          <span class="block text-xs sm:text-sm font-semibold text-white truncate">Arka Plan Kaldır</span>
+          <span class="block text-[11px] text-slate-400 truncate">Yapay Zeka (AI)</span>
+        </span>
+      </button>
+
+      <button type="button" role="tab" aria-selected="false" aria-controls="panel-imageresize" data-tab="imageresize"
+        class="app-tab group flex items-center gap-2.5 px-3.5 py-3 rounded-xl border text-left transition-all">
+        <span class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+          </svg>
+        </span>
+        <span class="min-w-0">
+          <span class="block text-xs sm:text-sm font-semibold text-white truncate">Fotoğraf Boyutlandır</span>
+          <span class="block text-[11px] text-slate-400 truncate">Piksel, %, Döndürme</span>
+        </span>
+      </button>
+
+      <button type="button" role="tab" aria-selected="false" aria-controls="panel-finance" data-tab="finance"
+        class="app-tab group flex items-center gap-2.5 px-3.5 py-3 rounded-xl border text-left transition-all">
+        <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          </svg>
+        </span>
+        <span class="min-w-0">
+          <span class="block text-xs sm:text-sm font-semibold text-white truncate">Kredi &amp; Mevduat</span>
+          <span class="block text-[11px] text-slate-400 truncate">Faiz, KKDF, Stopaj</span>
+        </span>
+      </button>
+
+      <button type="button" role="tab" aria-selected="false" aria-controls="panel-inflation" data-tab="inflation"
+        class="app-tab group flex items-center gap-2.5 px-3.5 py-3 rounded-xl border text-left transition-all">
+        <span class="w-8 h-8 rounded-lg bg-teal-500/15 text-teal-400 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941" />
+          </svg>
+        </span>
+        <span class="min-w-0">
+          <span class="block text-xs sm:text-sm font-semibold text-white truncate">Enflasyon Hesaplayıcı</span>
+          <span class="block text-[11px] text-slate-400 truncate">TCMB Resmi Sayfası</span>
+        </span>
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 1: PDF BÖLÜCÜ                                       -->
+    <!-- ========================================================= -->
+    <section id="panel-pdf" role="tabpanel" class="glass-card rounded-2xl p-5 sm:p-7 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-white">PDF Bölücü (Sayfa ve Boyut Bazlı)</h2>
+          <p class="text-sm text-slate-400 mt-0.5">PDF dosyalarınızı hedef MB boyutuna veya eşit parça sayısına göre bölün ve istediğiniz konuma ZIP olarak kaydedin.</p>
+        </div>
+        <span class="text-xs font-mono px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-slate-300 self-start">pdf-lib + JSZip</span>
+      </div>
+
+      <div id="pdf-dropzone" tabindex="0" role="button" aria-label="PDF dosyası yükle"
+        class="dropzone rounded-2xl p-8 sm:p-10 text-center cursor-pointer">
+        <input id="pdf-file-input" type="file" accept=".pdf,application/pdf" class="hidden">
+        <div class="mx-auto w-14 h-14 rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center mb-4">
+          <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+          </svg>
+        </div>
+        <p class="text-base font-semibold text-white">PDF dosyanızı buraya sürükleyip bırakın</p>
+        <p class="text-sm text-slate-400 mt-1">veya bilgisayarınızdan seçmek için <span class="text-indigo-400 font-medium underline underline-offset-2">tıklayın</span></p>
+        <p class="text-xs text-slate-500 mt-3">Yalnızca .pdf dosyaları • Boyut ve sayfa analizi anında tarayıcıda yapılır</p>
+      </div>
+
+      <div id="pdf-file-info" class="hidden rounded-xl bg-slate-900/80 border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="w-11 h-11 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center font-bold text-xs shrink-0">PDF</div>
+          <div class="min-w-0">
+            <p id="pdf-file-name" class="text-sm font-semibold text-white truncate">—</p>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-slate-400">
+              <span>Toplam Sayfa: <strong id="pdf-file-pages" class="text-slate-200">—</strong></span>
+              <span>Dosya Boyutu: <strong id="pdf-file-size" class="text-slate-200">—</strong></span>
+            </div>
+          </div>
+        </div>
+        <button id="pdf-change-btn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition-colors shrink-0">
+          Başka PDF Seç
+        </button>
+      </div>
+
+      <div id="pdf-controls" class="hidden space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label class="mode-card cursor-pointer rounded-xl border border-white/10 bg-slate-900/60 p-4 flex items-start gap-3 transition-all has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
+            <input type="radio" name="pdf-split-mode" value="size" checked class="mt-1 accent-indigo-500">
+            <div>
+              <span class="block text-sm font-semibold text-white">Sabit Boyuta Göre Böl (MB)</span>
+              <span class="block text-xs text-slate-400 mt-0.5">Sayfaları sırayla yeni PDF'lere ekler, hedef MB sınırını aşmadan otomatik böler.</span>
+            </div>
+          </label>
+
+          <label class="mode-card cursor-pointer rounded-xl border border-white/10 bg-slate-900/60 p-4 flex items-start gap-3 transition-all has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
+            <input type="radio" name="pdf-split-mode" value="count" class="mt-1 accent-indigo-500">
+            <div>
+              <span class="block text-sm font-semibold text-white">Sabit Parça Sayısına Göre Böl</span>
+              <span class="block text-xs text-slate-400 mt-0.5">Toplam sayfayı belirttiğiniz parça sayısına dengeli biçimde böler.</span>
+            </div>
+          </label>
+        </div>
+
+        <div id="pdf-mode-size-box" class="rounded-xl bg-slate-900/60 border border-white/10 p-4 sm:p-5 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <label for="pdf-max-mb" class="text-sm font-medium text-slate-200">Parça Başına Maksimum Boyut (MB)</label>
+            <div class="flex items-center gap-2">
+              <input id="pdf-max-mb" type="number" min="0.1" step="0.5" value="10"
+                class="w-28 px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none focus:border-indigo-500">
+              <span class="text-xs font-medium text-slate-400">MB</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400">Hızlı seçim:</span>
+            <button type="button" data-mb="5" class="pdf-mb-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-indigo-500/20 border border-white/10 text-slate-300">5 MB</button>
+            <button type="button" data-mb="10" class="pdf-mb-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-indigo-500/20 border border-white/10 text-slate-300">10 MB</button>
+            <button type="button" data-mb="20" class="pdf-mb-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-indigo-500/20 border border-white/10 text-slate-300">20 MB</button>
+            <button type="button" data-mb="25" class="pdf-mb-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-indigo-500/20 border border-white/10 text-slate-300">25 MB</button>
+          </div>
+        </div>
+
+        <div id="pdf-mode-count-box" class="hidden rounded-xl bg-slate-900/60 border border-white/10 p-4 sm:p-5 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <label for="pdf-part-count" class="text-sm font-medium text-slate-200">Kaç Parçaya Bölünsün?</label>
+              <p id="pdf-count-hint" class="text-xs text-slate-400 mt-0.5">Parça sayısı toplam sayfa sayısını geçemez.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="pdf-part-count" type="number" min="2" step="1" value="2"
+                class="w-28 px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none focus:border-indigo-500">
+              <span class="text-xs font-medium text-slate-400">Parça</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400">Hızlı seçim:</span>
+            <button type="button" data-count="2" class="pdf-count-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-indigo-500/20 border border-white/10 text-slate-300">2 Parça</button>
+            <button type="button" data-count="4" class="pdf-count-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-indigo-500/20 border border-white/10 text-slate-300">4 Parça</button>
+            <button type="button" data-count="5" class="pdf-count-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-indigo-500/20 border border-white/10 text-slate-300">5 Parça</button>
+            <button type="button" data-count="10" class="pdf-count-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-indigo-500/20 border border-white/10 text-slate-300">10 Parça</button>
+          </div>
+        </div>
+
+        <button id="pdf-split-btn" type="button" class="btn-primary w-full sm:w-auto px-6 py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+          </svg>
+          <span>PDF'i Böl ve ZIP Kaydet</span>
+        </button>
+      </div>
+
+      <div id="pdf-progress-box" class="hidden rounded-xl bg-slate-900/80 border border-white/10 p-4 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span id="pdf-progress-label" class="text-slate-300 font-medium">İşleniyor...</span>
+          <span id="pdf-progress-percent" class="font-mono text-indigo-400">0%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+          <div id="pdf-progress-bar" class="progress-fill h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="pdf-error-box" class="hidden rounded-xl bg-rose-500/10 border border-rose-500/30 p-4 text-sm text-rose-300">
+        <p id="pdf-error-text"></p>
+      </div>
+
+      <div id="pdf-results-box" class="hidden rounded-xl bg-slate-900/70 border border-emerald-500/25 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-semibold text-emerald-300">Bölme İşlemi Tamamlandı</h3>
+            <p id="pdf-results-summary" class="text-xs text-slate-400 mt-0.5"></p>
+          </div>
+          <button id="pdf-download-zip-btn" type="button" class="btn-solid px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shrink-0">
+            Tümünü ZIP Olarak Kaydet...
+          </button>
+        </div>
+        <div id="pdf-parts-list" class="divide-y divide-white/5 max-h-72 overflow-y-auto custom-scroll rounded-lg border border-white/5 bg-[#0b0f19]/70"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 2: VIDEO DÖNÜŞTÜRÜCÜ & SES ÇIKARICI                 -->
+    <!-- ========================================================= -->
+    <section id="panel-video" role="tabpanel" class="hidden glass-card rounded-2xl p-5 sm:p-7 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-white">Video Dönüştürücü ve Ses Çıkarıcı</h2>
+          <p class="text-sm text-slate-400 mt-0.5">Tek iş parçacıklı FFmpeg.wasm motoru ile videolarınızı MP4 (H.264), MKV (H.264), WEBM, GIF veya MP3, WAV, M4A ses dosyasına dönüştürün.</p>
+        </div>
+        <span class="text-xs font-mono px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-slate-300 self-start">FFmpeg.wasm (Single-Thread)</span>
+      </div>
+
+      <div id="video-file-protocol-banner" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs text-amber-200 leading-relaxed">
+        <strong>Bilgi:</strong> Sayfayı doğrudan dosya yolundan (<code class="font-mono">file://</code>) açtınız. Modern tarayıcılar güvenlik nedeniyle <code class="font-mono">file://</code> üzerinde Web Worker başlatmayı engelleyebilir. Video dönüştürme çalışmazsa klasörde <code class="font-mono">python -m http.server 8080</code> çalıştırıp <code class="font-mono">http://localhost:8080</code> üzerinden veya GitHub Pages'ten açın.
+      </div>
+
+      <div id="video-engine-card" class="rounded-xl bg-slate-900/80 border border-white/10 p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span id="video-engine-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-700/60 text-slate-300">
+              <span class="w-2 h-2 rounded-full bg-current"></span>
+              <span>Motor Bekleniyor</span>
+            </span>
+            <span id="video-engine-status-text" class="text-xs text-slate-400">FFmpeg çekirdeği sadece bu sekmeye tıkladığınızda yüklenir (~31 MB).</span>
+          </div>
+          <button id="video-engine-retry-btn" type="button" class="hidden btn-solid px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500 hover:bg-indigo-400 text-white transition-colors self-start">
+            Yeniden Dene
+          </button>
+        </div>
+        <div id="video-engine-progress-wrap" class="hidden space-y-1.5">
+          <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div id="video-engine-progress-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-150" style="width: 0%"></div>
+          </div>
+          <p id="video-engine-progress-text" class="text-[11px] font-mono text-slate-400">Hazırlanıyor...</p>
+        </div>
+      </div>
+
+      <div id="video-dropzone" tabindex="0" role="button" aria-label="Video dosyası seç"
+        class="dropzone rounded-2xl p-8 sm:p-10 text-center cursor-pointer">
+        <input id="video-file-input" type="file" accept="video/*,.mkv,.mov,.avi,.webm,.mp4,.m4v,.flv" class="hidden">
+        <div class="mx-auto w-14 h-14 rounded-2xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center mb-4">
+          <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z" />
+          </svg>
+        </div>
+        <p class="text-base font-semibold text-white">Video dosyanızı sürükleyip bırakın</p>
+        <p class="text-sm text-slate-400 mt-1">veya bilgisayarınızdan seçmek için <span class="text-indigo-400 font-medium underline underline-offset-2">tıklayın</span></p>
+        <p class="text-xs text-slate-500 mt-3">Desteklenenler: MP4, MKV, MOV, WEBM, AVI, M4V</p>
+      </div>
+
+      <div id="video-file-info" class="hidden rounded-xl bg-slate-900/80 border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <p id="video-file-name" class="text-sm font-semibold text-white truncate">—</p>
+            <span id="video-file-size" class="text-xs font-mono px-2 py-0.5 rounded bg-white/5 text-slate-300">—</span>
+          </div>
+          <p id="video-ram-warning" class="hidden text-xs text-amber-300 mt-1.5">
+            Uyarı: 250 MB üzeri dosyalarda tarayıcı belleği (RAM) ve tek çekirdekli WASM işlem süresi uzayabilir.
+          </p>
+        </div>
+        <button id="video-change-btn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition-colors shrink-0">
+          Başka Video Seç
+        </button>
+      </div>
+
+      <div id="video-controls" class="hidden space-y-5">
+        <div class="inline-flex p-1 rounded-xl bg-slate-900 border border-white/10">
+          <button type="button" data-video-mode="convert" class="video-mode-btn active px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all">
+            Format Dönüştürme
+          </button>
+          <button type="button" data-video-mode="audio" class="video-mode-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all">
+            Ses Çıkarma
+          </button>
+        </div>
+
+        <div id="video-format-options" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        <p id="video-format-hint" class="text-xs text-slate-400"></p>
+
+        <button id="video-convert-btn" type="button" class="btn-primary w-full sm:w-auto px-6 py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" />
+          </svg>
+          <span>Dönüştürmeyi Başlat</span>
+        </button>
+      </div>
+
+      <div id="video-progress-box" class="hidden rounded-xl bg-slate-900/80 border border-white/10 p-4 space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+          <span id="video-progress-label" class="text-slate-200 font-medium">Dönüştürülüyor...</span>
+          <span id="video-progress-percent" class="font-mono text-indigo-400 font-semibold">0%</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
+          <div id="video-progress-bar" class="progress-fill h-full rounded-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="video-error-box" class="hidden rounded-xl bg-rose-500/10 border border-rose-500/30 p-4 text-sm text-rose-300">
+        <p id="video-error-text"></p>
+      </div>
+
+      <div id="video-result-box" class="hidden rounded-xl bg-slate-900/70 border border-emerald-500/25 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-semibold text-emerald-300">Dönüştürme Tamamlandı</h3>
+            <p id="video-result-meta" class="text-xs text-slate-400 mt-0.5"></p>
+            <p id="video-result-note" class="hidden text-xs text-amber-300 mt-1"></p>
+          </div>
+          <button id="video-result-download-btn" type="button" class="btn-solid px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shrink-0">
+            Farklı Kaydet...
+          </button>
+        </div>
+        <div id="video-result-preview" class="rounded-xl overflow-hidden bg-[#0b0f19] border border-white/10 p-3 flex justify-center"></div>
+      </div>
+
+      <details id="video-log-details" class="rounded-xl bg-slate-900/50 border border-white/10">
+        <summary class="px-4 py-3 text-xs font-medium text-slate-400 cursor-pointer select-none hover:text-slate-200 flex items-center justify-between">
+          <span>FFmpeg İşlem Günlüğü (Log)</span>
+          <span class="text-[11px] font-mono text-slate-500">Aç / Kapat</span>
+        </summary>
+        <pre id="video-log-output" class="px-4 pb-4 pt-1 text-[11px] font-mono text-slate-400 max-h-48 overflow-y-auto custom-scroll whitespace-pre-wrap break-all">Henüz işlem yapılmadı.</pre>
+      </details>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 3: DOKÜMAN DÖNÜŞTÜRÜCÜ                              -->
+    <!-- ========================================================= -->
+    <section id="panel-docs" role="tabpanel" class="hidden glass-card rounded-2xl p-5 sm:p-7 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-white">Doküman Dönüştürücü</h2>
+          <p class="text-sm text-slate-400 mt-0.5">Word, Markdown, Excel/CSV ve görselleri tarayıcı içinde başka formatlara dönüştürüp seçtiğiniz konuma kaydedin.</p>
+        </div>
+        <span class="text-xs font-mono px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-slate-300 self-start">Mammoth • Marked • SheetJS • jsPDF</span>
+      </div>
+
+      <div class="flex flex-wrap gap-2 border-b border-white/10 pb-4">
+        <button type="button" data-doc-tab="word" class="doc-subtab active px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-all">
+          Word (.docx) → HTML / Metin / PDF
+        </button>
+        <button type="button" data-doc-tab="markdown" class="doc-subtab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-all">
+          Markdown (.md) → HTML / PDF
+        </button>
+        <button type="button" data-doc-tab="excel" class="doc-subtab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-all">
+          Excel ↔ CSV / JSON
+        </button>
+        <button type="button" data-doc-tab="images" class="doc-subtab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-all">
+          Görseller (JPG/PNG) → PDF
+        </button>
+      </div>
+
+      <div id="doc-panel-word" class="doc-panel space-y-5">
+        <div id="docx-dropzone" tabindex="0" role="button" class="dropzone rounded-2xl p-8 text-center cursor-pointer">
+          <input id="docx-file-input" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+          <p class="text-base font-semibold text-white">Word (.docx) dosyanızı sürükleyip bırakın</p>
+          <p class="text-sm text-slate-400 mt-1">veya seçmek için <span class="text-indigo-400 underline underline-offset-2">tıklayın</span></p>
+        </div>
+
+        <div id="docx-workspace" class="hidden space-y-4">
+          <div class="rounded-xl bg-slate-900/80 border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p id="docx-file-name" class="text-sm font-semibold text-white truncate">—</p>
+              <p id="docx-file-size" class="text-xs text-slate-400 mt-0.5">—</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="docx-export-html" type="button" class="btn-solid px-3.5 py-2 rounded-lg text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors">HTML Kaydet</button>
+              <button id="docx-export-txt" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 transition-colors">Metin (.txt) Kaydet</button>
+              <button id="docx-export-pdf" type="button" class="btn-solid px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">PDF Kaydet</button>
+              <button id="docx-clear-btn" type="button" class="px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-white">Temizle</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">Belge Önizleme (Türkçe karakterler PDF çıktısında birebir korunur)</span>
+            <div class="inline-flex rounded-lg bg-slate-900 border border-white/10 p-0.5">
+              <button type="button" data-docx-preview="html" class="docx-preview-toggle active px-2.5 py-1 rounded-md text-xs font-medium">HTML</button>
+              <button type="button" data-docx-preview="text" class="docx-preview-toggle px-2.5 py-1 rounded-md text-xs font-medium">Düz Metin</button>
+            </div>
+          </div>
+
+          <div id="docx-warnings" class="hidden rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-200"></div>
+          <div id="docx-preview-box" class="rounded-xl bg-white text-slate-900 p-6 max-h-96 overflow-y-auto custom-scroll doc-render-preview"></div>
+        </div>
+      </div>
+
+      <div id="doc-panel-markdown" class="doc-panel hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div id="md-dropzone" tabindex="0" role="button" class="dropzone flex-1 rounded-xl px-4 py-3 flex items-center justify-between gap-3 cursor-pointer">
+            <input id="md-file-input" type="file" accept=".md,.markdown,.txt,text/markdown" class="hidden">
+            <span class="text-xs sm:text-sm text-slate-300">Bir <strong class="text-white">.md</strong> dosyası sürükleyin / seçin veya aşağıya yazın</span>
+            <span class="text-xs text-indigo-400 font-medium shrink-0">Dosya Seç</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="md-load-sample-btn" type="button" class="px-3 py-2.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200">Örnek Metin</button>
+            <button id="md-clear-btn" type="button" class="px-3 py-2.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white">Temizle</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <label for="md-editor" class="text-xs font-medium text-slate-400">Markdown Kaynak</label>
+            <textarea id="md-editor" rows="13" placeholder="# Başlık&#10;&#10;Buraya Markdown içeriğinizi yazın veya .md dosyası yükleyin..."
+              class="w-full h-80 p-4 rounded-xl bg-[#0b0f19] border border-white/10 text-sm font-mono text-slate-200 focus:outline-none focus:border-indigo-500 resize-y custom-scroll"></textarea>
+          </div>
+          <div class="space-y-1.5">
+            <span class="block text-xs font-medium text-slate-400">Canlı Önizleme</span>
+            <div id="md-preview" class="h-80 p-5 rounded-xl bg-white text-slate-900 overflow-y-auto custom-scroll doc-render-preview"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2">
+            <label for="md-filename-input" class="text-xs text-slate-400">Çıktı adı:</label>
+            <input id="md-filename-input" type="text" value="dokuman" class="w-44 px-3 py-1.5 rounded-lg bg-[#0b0f19] border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-indigo-500">
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="md-export-html" type="button" class="btn-solid px-4 py-2.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors">HTML Kaydet (.html)</button>
+            <button id="md-export-pdf" type="button" class="btn-primary px-4 py-2.5 rounded-xl text-xs font-semibold">PDF Kaydet (.pdf)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="doc-panel-excel" class="doc-panel hidden space-y-5">
+        <div id="excel-dropzone" tabindex="0" role="button" class="dropzone rounded-2xl p-8 text-center cursor-pointer">
+          <input id="excel-file-input" type="file" accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden">
+          <p class="text-base font-semibold text-white">Excel (.xlsx / .xls) veya CSV (.csv) dosyanızı bırakın</p>
+          <p class="text-sm text-slate-400 mt-1">Excel yüklediğinizde CSV/JSON'a, CSV yüklediğinizde XLSX'e dönüştürebilirsiniz</p>
+        </div>
+
+        <div id="excel-workspace" class="hidden space-y-4">
+          <div class="rounded-xl bg-slate-900/80 border border-white/10 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span id="excel-file-type-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-emerald-500/20 text-emerald-300">XLSX</span>
+              <span id="excel-file-name" class="text-sm font-semibold text-white">—</span>
+              <span id="excel-stats" class="text-xs text-slate-400"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="excel-sheet-wrap" class="hidden flex items-center gap-2">
+                <label for="excel-sheet-select" class="text-xs text-slate-400">Sayfa:</label>
+                <select id="excel-sheet-select" class="px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-white/15 text-xs text-white focus:outline-none"></select>
+              </div>
+              <button id="excel-export-csv" type="button" class="btn-solid px-3.5 py-2 rounded-lg text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors">CSV Kaydet</button>
+              <button id="excel-export-json" type="button" class="btn-solid px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">JSON Kaydet</button>
+              <button id="excel-export-xlsx" type="button" class="btn-solid px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">XLSX Kaydet</button>
+              <button id="excel-clear-btn" type="button" class="px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-white">Temizle</button>
+            </div>
+          </div>
+
+          <div id="excel-preview-table-wrap" class="rounded-xl border border-white/10 bg-[#0b0f19]/80 overflow-x-auto max-h-80 custom-scroll"></div>
+        </div>
+      </div>
+
+      <div id="doc-panel-images" class="doc-panel hidden space-y-5">
+        <div id="img-dropzone" tabindex="0" role="button" class="dropzone rounded-2xl p-8 text-center cursor-pointer">
+          <input id="img-file-input" type="file" multiple accept="image/jpeg,image/png,.jpg,.jpeg,.png" class="hidden">
+          <p class="text-base font-semibold text-white">JPG veya PNG görselleri sürükleyip bırakın</p>
+          <p class="text-sm text-slate-400 mt-1">Birden fazla görsel seçebilir, sırasını düzenleyip tek bir PDF'te birleştirebilirsiniz</p>
+        </div>
+
+        <div id="img-workspace" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span id="img-count-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300">0 Görsel</span>
+              <button id="img-add-more-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200">+ Görsel Ekle</button>
+              <button id="img-clear-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-rose-300">Tümünü Temizle</button>
+            </div>
+          </div>
+
+          <div id="img-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+          <div class="rounded-xl bg-slate-900/70 border border-white/10 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label for="img-layout-select" class="block text-xs text-slate-400 mb-1">Sayfa Düzeni</label>
+              <select id="img-layout-select" class="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/15 text-xs text-white focus:outline-none">
+                <option value="a4-portrait">A4 Dikey (Sayfaya Sığdır)</option>
+                <option value="a4-landscape">A4 Yatay (Sayfaya Sığdır)</option>
+                <option value="original">Orijinal Görsel Boyutu</option>
+              </select>
+            </div>
+            <div>
+              <label for="img-margin-select" class="block text-xs text-slate-400 mb-1">Kenar Boşluğu</label>
+              <select id="img-margin-select" class="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/15 text-xs text-white focus:outline-none">
+                <option value="10">10 mm (Standart)</option>
+                <option value="0">0 mm (Tam Kenar)</option>
+                <option value="15">15 mm (Geniş)</option>
+              </select>
+            </div>
+            <div>
+              <label for="img-pdf-filename" class="block text-xs text-slate-400 mb-1">PDF Dosya Adı</label>
+              <input id="img-pdf-filename" type="text" value="gorseller.pdf" class="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/15 text-xs font-mono text-white focus:outline-none">
+            </div>
+          </div>
+
+          <button id="img-export-pdf-btn" type="button" class="btn-primary px-6 py-3 rounded-xl text-sm font-semibold">
+            Görselleri PDF Olarak Birleştir ve Kaydet
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 4: YT-DLP AKILLI KOMUT OLUŞTURUCU                   -->
+    <!-- ========================================================= -->
+    <section id="panel-ytdlp" role="tabpanel" class="hidden glass-card rounded-2xl p-5 sm:p-7 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-white">Video İndirme Komut Oluşturucu (yt-dlp)</h2>
+          <p class="text-sm text-slate-400 mt-0.5">YouTube ve sosyal medya platformları tarayıcıdan doğrudan indirmeyi CORS ile engellediği için bilgisayarınızda çalışacak hazır terminal komutunu anında üretin.</p>
+        </div>
+        <span class="text-xs font-mono px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-emerald-300 self-start">Terminal Builder</span>
+      </div>
+
+      <div class="space-y-2">
+        <label for="ytdlp-url" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">1. Video veya Oynatma Listesi Linki (URL)</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="ytdlp-url" type="url" placeholder="https://www.youtube.com/watch?v=..."
+            class="flex-1 px-4 py-3 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500">
+          <div class="flex gap-2">
+            <button id="ytdlp-paste-btn" type="button" class="px-4 py-3 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition-colors">Yapıştır</button>
+            <button id="ytdlp-clear-btn" type="button" class="px-4 py-3 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition-colors">Temizle</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400">2. İndirme Türü</span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" data-ytdlp-type="video" class="ytdlp-type-btn active rounded-xl border p-4 text-left flex items-center gap-3 transition-all">
+            <span class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z" />
+              </svg>
+            </span>
+            <div>
+              <span class="block text-sm font-semibold text-white">Video Dosyası</span>
+              <span class="block text-xs text-slate-400">MP4, MKV, WEBM • Çözünürlük seçimi</span>
+            </div>
+          </button>
+
+          <button type="button" data-ytdlp-type="audio" class="ytdlp-type-btn rounded-xl border p-4 text-left flex items-center gap-3 transition-all">
+            <span class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m9 9 10.5-3m0 6.553v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 1 1-.99-3.467l2.31-.66a2.25 2.25 0 0 0 1.632-2.163Zm0 0V2.25L9 5.25v10.303m0 0v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 0 1-.99-3.467l2.31-.66A2.25 2.25 0 0 0 9 15.553Z" />
+              </svg>
+            </span>
+            <div>
+              <span class="block text-sm font-semibold text-white">Ses / Müzik Dosyası</span>
+              <span class="block text-xs text-slate-400">MP3, M4A, WAV, FLAC • Yüksek ses kalitesi</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="ytdlp-format-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">3. Hedef Uzantı</label>
+          <select id="ytdlp-format-select" class="w-full px-4 py-3 rounded-xl bg-[#0b0f19] border border-white/15 text-sm text-white focus:outline-none focus:border-emerald-500"></select>
+        </div>
+        <div id="ytdlp-quality-wrap">
+          <label for="ytdlp-quality-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Kalite</label>
+          <select id="ytdlp-quality-select" class="w-full px-4 py-3 rounded-xl bg-[#0b0f19] border border-white/15 text-sm text-white focus:outline-none focus:border-emerald-500"></select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-4 text-xs text-slate-300">
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input id="ytdlp-opt-no-playlist" type="checkbox" class="accent-emerald-500 rounded">
+          <span>Sadece tek videoyu indir (<code class="font-mono text-slate-400">--no-playlist</code>)</span>
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input id="ytdlp-opt-subs" type="checkbox" class="accent-emerald-500 rounded">
+          <span>Altyazıları da indir (TR/EN)</span>
+        </label>
+      </div>
+
+      <!-- Step 4: Save Location Choice -->
+      <div class="space-y-3 rounded-xl bg-slate-900/60 border border-white/10 p-4">
+        <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400">4. Kayıt Konumu (Nereye Kaydedilsin?)</span>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button type="button" data-ytdlp-dir-mode="ask" class="ytdlp-dir-mode-btn active px-3.5 py-2.5 rounded-xl border text-xs font-semibold text-left transition-all">
+            <span class="block text-white">İndirirken Klasör Sor</span>
+            <span class="block text-[11px] font-normal text-slate-400 mt-0.5">Çalıştırınca klasör seçici açar</span>
+          </button>
+          <button type="button" data-ytdlp-dir-mode="custom" class="ytdlp-dir-mode-btn px-3.5 py-2.5 rounded-xl border text-xs font-semibold text-left transition-all">
+            <span class="block text-white">Sabit Klasör Yolu (-P)</span>
+            <span class="block text-[11px] font-normal text-slate-400 mt-0.5">Belirlediğiniz klasöre kaydeder</span>
+          </button>
+          <button type="button" data-ytdlp-dir-mode="cwd" class="ytdlp-dir-mode-btn px-3.5 py-2.5 rounded-xl border text-xs font-semibold text-left transition-all">
+            <span class="block text-white">Mevcut Klasör (Sade)</span>
+            <span class="block text-[11px] font-normal text-slate-400 mt-0.5">Terminalin açık olduğu klasör</span>
+          </button>
+        </div>
+
+        <div id="ytdlp-ask-options" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2.5">
+            <label for="ytdlp-os-select" class="text-xs text-slate-300 shrink-0">Sistem / Terminal:</label>
+            <select id="ytdlp-os-select" class="px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-500">
+              <option value="win-ps">Windows (PowerShell)</option>
+              <option value="win-cmd">Windows (CMD)</option>
+              <option value="macos">macOS (Terminal)</option>
+              <option value="linux">Linux (Bash)</option>
+            </select>
+          </div>
+          <p class="text-[11px] text-slate-400">Komut çalıştırıldığında sistem klasör seçme penceresi açılır ve dosya seçtiğiniz klasöre (<code class="font-mono">-P</code>) indirilir.</p>
+        </div>
+
+        <div id="ytdlp-custom-dir-box" class="hidden space-y-2.5 pt-1">
+          <input id="ytdlp-save-dir" type="text" placeholder="Örn: C:\Users\Kullanici\Downloads veya ~/Downloads"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-xs sm:text-sm font-mono text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400">Hızlı yollar:</span>
+            <button type="button" data-dir="~/Desktop" class="ytdlp-dir-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300">Masaüstü</button>
+            <button type="button" data-dir="~/Downloads" class="ytdlp-dir-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300">İndirilenler</button>
+            <button type="button" data-dir="~/Videos" class="ytdlp-dir-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300">Videolar</button>
+            <button type="button" data-dir="~/Music" class="ytdlp-dir-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300">Müzik</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">5. Oluşturulan Terminal Komutu</span>
+          <span class="text-[11px] text-emerald-400 font-medium">Canlı güncellenir</span>
+        </div>
+        <div class="terminal-box rounded-xl bg-[#070a12] border border-emerald-500/25 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex items-start gap-2.5 min-w-0 flex-1">
+            <span class="text-emerald-400 font-mono text-sm select-none shrink-0">$</span>
+            <code id="ytdlp-command-output" class="font-mono text-xs sm:text-sm text-emerald-200 break-all leading-relaxed">yt-dlp -f "bestvideo+bestaudio/best" --merge-output-format mp4 "URL"</code>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="ytdlp-copy-btn" type="button" class="btn-solid px-4 py-2.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
+              Komutu Kopyala
+            </button>
+            <button id="ytdlp-save-script-btn" type="button" class="btn-solid px-4 py-2.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+              İndirme Betiği Kaydet
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 pt-2">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tek Seferlik Kurulum Rehberi</h3>
+
+        <details class="install-accordion rounded-xl bg-slate-900/60 border border-white/10">
+          <summary class="px-4 py-3 text-sm font-medium text-white cursor-pointer flex items-center justify-between select-none">
+            <span>Windows (WinGet ile Tek Komutta Kurulum)</span>
+            <span class="text-xs text-slate-400">Aç / Kapat</span>
+          </summary>
+          <div class="px-4 pb-4 pt-1 space-y-2">
+            <p class="text-xs text-slate-400">PowerShell veya Komut İstemi (CMD) penceresini açıp aşağıdaki komutu bir kez çalıştırın:</p>
+            <div class="terminal-box flex items-center justify-between gap-2 rounded-lg bg-[#070a12] border border-white/10 p-3">
+              <code class="font-mono text-xs text-cyan-300 break-all">winget install yt-dlp.yt-dlp Gyan.FFmpeg</code>
+              <button type="button" data-copy-cmd="winget install yt-dlp.yt-dlp Gyan.FFmpeg" class="ytdlp-install-copy btn-solid px-3 py-1.5 rounded-md text-[11px] font-medium bg-slate-700 hover:bg-slate-600 text-white shrink-0">Kopyala</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="install-accordion rounded-xl bg-slate-900/60 border border-white/10">
+          <summary class="px-4 py-3 text-sm font-medium text-white cursor-pointer flex items-center justify-between select-none">
+            <span>macOS (Homebrew ile Kurulum)</span>
+            <span class="text-xs text-slate-400">Aç / Kapat</span>
+          </summary>
+          <div class="px-4 pb-4 pt-1 space-y-2">
+            <p class="text-xs text-slate-400">Terminal uygulamasında aşağıdaki komutu çalıştırın:</p>
+            <div class="terminal-box flex items-center justify-between gap-2 rounded-lg bg-[#070a12] border border-white/10 p-3">
+              <code class="font-mono text-xs text-cyan-300 break-all">brew install yt-dlp ffmpeg</code>
+              <button type="button" data-copy-cmd="brew install yt-dlp ffmpeg" class="ytdlp-install-copy btn-solid px-3 py-1.5 rounded-md text-[11px] font-medium bg-slate-700 hover:bg-slate-600 text-white shrink-0">Kopyala</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="install-accordion rounded-xl bg-slate-900/60 border border-white/10">
+          <summary class="px-4 py-3 text-sm font-medium text-white cursor-pointer flex items-center justify-between select-none">
+            <span>Linux (Ubuntu / Debian APT ile Kurulum)</span>
+            <span class="text-xs text-slate-400">Aç / Kapat</span>
+          </summary>
+          <div class="px-4 pb-4 pt-1 space-y-2">
+            <p class="text-xs text-slate-400">Uçbirim (Terminal) üzerinden aşağıdaki komutu çalıştırın:</p>
+            <div class="terminal-box flex items-center justify-between gap-2 rounded-lg bg-[#070a12] border border-white/10 p-3">
+              <code class="font-mono text-xs text-cyan-300 break-all">sudo apt install yt-dlp ffmpeg</code>
+              <button type="button" data-copy-cmd="sudo apt install yt-dlp ffmpeg" class="ytdlp-install-copy btn-solid px-3 py-1.5 rounded-md text-[11px] font-medium bg-slate-700 hover:bg-slate-600 text-white shrink-0">Kopyala</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 5: FOTOĞRAF ARKA PLAN KALDIRMA (AI)                 -->
+    <!-- ========================================================= -->
+    <section id="panel-bgremove" role="tabpanel" class="hidden glass-card rounded-2xl p-5 sm:p-7 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-white">Fotoğraf Arka Plan Kaldırma (Yapay Zeka)</h2>
+          <p class="text-sm text-slate-400 mt-0.5">Fotoğraflarınızın arka planını tamamen tarayıcı içinde AI modeliyle kaldırın, şeffaf PNG veya özel arka plan rengiyle kaydedin.</p>
+        </div>
+        <span class="text-xs font-mono px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-purple-300 self-start">Transformers.js v3</span>
+      </div>
+
+      <!-- AI Model Selector & Status -->
+      <div class="rounded-xl bg-slate-900/80 border border-white/10 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span id="bg-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-700/60 text-slate-300">
+            <span class="w-2 h-2 rounded-full bg-current"></span>
+            <span>Hazır</span>
+          </span>
+          <span id="bg-status-text" class="text-xs text-slate-400">AI modeli yalnızca ilk çalıştırmada tarayıcıya indirilir ve önbelleğe alınır.</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <label for="bg-model-select" class="text-xs text-slate-400">Model:</label>
+          <select id="bg-model-select" class="px-3 py-1.5 rounded-lg bg-[#0b0f19] border border-white/15 text-xs text-white focus:outline-none">
+            <option value="Xenova/modnet">Hızlı (MODNet • ~7 MB)</option>
+            <option value="briaai/RMBG-1.4">Yüksek Hassasiyet (RMBG-1.4 • ~44 MB)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Dropzone -->
+      <div id="bg-dropzone" tabindex="0" role="button" aria-label="Arka planı kaldırılacak fotoğrafı seç"
+        class="dropzone rounded-2xl p-8 sm:p-10 text-center cursor-pointer">
+        <input id="bg-file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" class="hidden">
+        <div class="mx-auto w-14 h-14 rounded-2xl bg-purple-500/15 text-purple-400 flex items-center justify-center mb-4">
+          <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z" />
+          </svg>
+        </div>
+        <p class="text-base font-semibold text-white">Fotoğrafınızı buraya sürükleyip bırakın</p>
+        <p class="text-sm text-slate-400 mt-1">veya seçmek için <span class="text-indigo-400 underline underline-offset-2">tıklayın</span></p>
+        <p class="text-xs text-slate-500 mt-3">Desteklenenler: JPG, PNG, WEBP</p>
+      </div>
+
+      <!-- Workspace -->
+      <div id="bg-workspace" class="hidden space-y-5">
+        <div class="rounded-xl bg-slate-900/80 border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p id="bg-file-name" class="text-sm font-semibold text-white truncate">—</p>
+            <p id="bg-file-dims" class="text-xs text-slate-400 mt-0.5">—</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="bg-run-btn" type="button" class="btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold">
+              Arka Planı Kaldır
+            </button>
+            <button id="bg-change-btn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200">
+              Başka Fotoğraf Seç
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress -->
+        <div id="bg-progress-box" class="hidden rounded-xl bg-slate-900/80 border border-white/10 p-4 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span id="bg-progress-label" class="text-slate-200 font-medium">Hazırlanıyor...</span>
+            <span id="bg-progress-percent" class="font-mono text-indigo-400">0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="bg-progress-bar" class="progress-fill h-full rounded-full bg-gradient-to-r from-purple-500 to-cyan-400 transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Error -->
+        <div id="bg-error-box" class="hidden rounded-xl bg-rose-500/10 border border-rose-500/30 p-4 text-sm text-rose-300">
+          <p id="bg-error-text"></p>
+        </div>
+
+        <!-- Side-by-Side Comparison -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-xl bg-slate-900/60 border border-white/10 p-3 space-y-2">
+            <span class="block text-xs font-semibold text-slate-400">Orijinal Fotoğraf</span>
+            <div class="rounded-lg overflow-hidden bg-[#0b0f19] border border-white/5 flex items-center justify-center min-h-[220px] max-h-96 p-2">
+              <img id="bg-orig-preview" alt="Orijinal fotoğraf" class="max-h-80 max-w-full object-contain rounded">
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-900/60 border border-white/10 p-3 space-y-2">
+            <span class="block text-xs font-semibold text-slate-400">Arka Planı Kaldırılmış Çıktı</span>
+            <div id="bg-result-wrap" class="checkerboard-bg rounded-lg overflow-hidden border border-white/10 flex items-center justify-center min-h-[220px] max-h-96 p-2">
+              <canvas id="bg-result-canvas" class="max-h-80 max-w-full object-contain rounded hidden"></canvas>
+              <span id="bg-result-placeholder" class="text-xs text-slate-500 px-4 text-center bg-slate-950/70 py-2 rounded-lg">Sonucu görmek için "Arka Planı Kaldır" düğmesine tıklayın</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Post-Removal Fill & Save Controls -->
+        <div id="bg-export-controls" class="hidden rounded-xl bg-slate-900/70 border border-emerald-500/25 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div id="bg-fill-options" class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-medium text-slate-300 mr-1">Arka Plan Dolgusu:</span>
+            <button type="button" data-bg-fill="transparent" class="bg-fill-btn active px-3 py-1.5 rounded-lg text-xs font-medium border border-white/15">Şeffaf</button>
+            <button type="button" data-bg-fill="#ffffff" class="bg-fill-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-white/15">Beyaz</button>
+            <button type="button" data-bg-fill="#000000" class="bg-fill-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-white/15">Siyah</button>
+            <button type="button" data-bg-fill="custom" class="bg-fill-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-white/15 flex items-center gap-1.5">
+              <span>Özel Renk</span>
+              <input id="bg-custom-color" type="color" value="#6366f1" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0">
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <select id="bg-export-format" class="px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/15 text-xs text-white focus:outline-none">
+              <option value="png">PNG (Şeffaf destekli)</option>
+              <option value="jpeg">JPG (Düz arka plan)</option>
+            </select>
+            <button id="bg-save-btn" type="button" class="btn-solid px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
+              Sonucu Kaydet...
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 6: FOTOĞRAF BOYUTLANDIRMA                           -->
+    <!-- ========================================================= -->
+    <section id="panel-imageresize" role="tabpanel" class="hidden glass-card rounded-2xl p-5 sm:p-7 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-white">Fotoğraf Boyutlandırma ve Format Dönüştürme</h2>
+          <p class="text-sm text-slate-400 mt-0.5">Tekli veya toplu fotoğrafları piksel, yüzde veya sosyal medya ölçülerine göre boyutlandırın, döndürün, sıkıştırın.</p>
+        </div>
+        <span class="text-xs font-mono px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-sky-300 self-start">HTML5 Canvas API</span>
+      </div>
+
+      <div id="rs-dropzone" tabindex="0" role="button" aria-label="Boyutlandırılacak fotoğrafları seç"
+        class="dropzone rounded-2xl p-8 sm:p-10 text-center cursor-pointer">
+        <input id="rs-file-input" type="file" multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" class="hidden">
+        <div class="mx-auto w-14 h-14 rounded-2xl bg-sky-500/15 text-sky-400 flex items-center justify-center mb-4">
+          <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Z" />
+          </svg>
+        </div>
+        <p class="text-base font-semibold text-white">Bir veya birden fazla fotoğrafı sürükleyip bırakın</p>
+        <p class="text-sm text-slate-400 mt-1">veya seçmek için <span class="text-indigo-400 underline underline-offset-2">tıklayın</span></p>
+        <p class="text-xs text-slate-500 mt-3">JPG, PNG, WEBP • Toplu boyutlandırmada tek ZIP halinde kaydedebilirsiniz</p>
+      </div>
+
+      <div id="rs-workspace" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span id="rs-count-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-300">0 Fotoğraf</span>
+            <button id="rs-add-more-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200">+ Fotoğraf Ekle</button>
+            <button id="rs-clear-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-rose-300">Temizle</button>
+          </div>
+        </div>
+
+        <!-- Thumbnail Strip -->
+        <div id="rs-thumbs-list" class="flex gap-2.5 overflow-x-auto pb-1 custom-scroll"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left Controls -->
+          <div class="lg:col-span-5 space-y-4">
+            <!-- Resize Mode Selector -->
+            <div class="inline-flex w-full p-1 rounded-xl bg-slate-900 border border-white/10">
+              <button type="button" data-rs-mode="pixels" class="rs-mode-btn active flex-1 py-2 rounded-lg text-xs font-semibold transition-all">Piksel (G×Y)</button>
+              <button type="button" data-rs-mode="percent" class="rs-mode-btn flex-1 py-2 rounded-lg text-xs font-semibold transition-all">Yüzde (%)</button>
+              <button type="button" data-rs-mode="preset" class="rs-mode-btn flex-1 py-2 rounded-lg text-xs font-semibold transition-all">Hazır Ölçü</button>
+            </div>
+
+            <!-- Pixels Box -->
+            <div id="rs-pixels-box" class="rounded-xl bg-slate-900/60 border border-white/10 p-4 space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="rs-width" class="block text-xs text-slate-400 mb-1">Genişlik (px)</label>
+                  <input id="rs-width" type="number" min="1" max="12000" value="800" class="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+                </div>
+                <div>
+                  <label for="rs-height" class="block text-xs text-slate-400 mb-1">Yükseklik (px)</label>
+                  <input id="rs-height" type="number" min="1" max="12000" value="600" class="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+                </div>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+                <input id="rs-lock-ratio" type="checkbox" checked class="accent-indigo-500">
+                <span>En-Boy Oranını Koru</span>
+              </label>
+            </div>
+
+            <!-- Percent Box -->
+            <div id="rs-percent-box" class="hidden rounded-xl bg-slate-900/60 border border-white/10 p-4 space-y-3">
+              <div class="flex items-center justify-between text-xs">
+                <label for="rs-percent-range" class="text-slate-300 font-medium">Ölçek Oranı</label>
+                <span id="rs-percent-value" class="font-mono font-semibold text-sky-400">50%</span>
+              </div>
+              <input id="rs-percent-range" type="range" min="10" max="200" step="5" value="50" class="w-full accent-sky-500">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-pct="25" class="rs-percent-preset px-2.5 py-1 rounded text-xs bg-white/5 hover:bg-white/10 border border-white/10">%25</button>
+                <button type="button" data-pct="50" class="rs-percent-preset px-2.5 py-1 rounded text-xs bg-white/5 hover:bg-white/10 border border-white/10">%50</button>
+                <button type="button" data-pct="75" class="rs-percent-preset px-2.5 py-1 rounded text-xs bg-white/5 hover:bg-white/10 border border-white/10">%75</button>
+                <button type="button" data-pct="150" class="rs-percent-preset px-2.5 py-1 rounded text-xs bg-white/5 hover:bg-white/10 border border-white/10">%150</button>
+              </div>
+            </div>
+
+            <!-- Preset Box -->
+            <div id="rs-preset-box" class="hidden rounded-xl bg-slate-900/60 border border-white/10 p-4 space-y-3">
+              <div>
+                <label for="rs-preset-select" class="block text-xs text-slate-400 mb-1">Sosyal Medya / Ekran Ölçüsü</label>
+                <select id="rs-preset-select" class="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/15 text-xs text-white focus:outline-none">
+                  <option value="1080x1080">Instagram Kare (1080 × 1080)</option>
+                  <option value="1080x1920">Story / Reels (1080 × 1920)</option>
+                  <option value="1280x720">YouTube Küçük Resim (1280 × 720)</option>
+                  <option value="1920x1080">Full HD (1920 × 1080)</option>
+                  <option value="600x600">Profil Fotoğrafı (600 × 600)</option>
+                </select>
+              </div>
+              <div>
+                <label for="rs-fit-select" class="block text-xs text-slate-400 mb-1">Sığdırma Yöntemi</label>
+                <select id="rs-fit-select" class="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/15 text-xs text-white focus:outline-none">
+                  <option value="cover">Kırparak Doldur (Cover)</option>
+                  <option value="contain">Orantılı Sığdır (Contain)</option>
+                  <option value="stretch">Tam Esnet (Stretch)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Rotate & Flip -->
+            <div class="rounded-xl bg-slate-900/60 border border-white/10 p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-300">Döndür &amp; Çevir</span>
+                <span id="rs-transform-badge" class="text-[11px] font-mono text-slate-400">0°</span>
+              </div>
+              <div class="grid grid-cols-5 gap-1.5">
+                <button id="rs-rot-left" type="button" title="90° Sola Döndür" class="py-2 rounded-lg text-xs bg-white/5 hover:bg-white/15 border border-white/10">↺ 90°</button>
+                <button id="rs-rot-right" type="button" title="90° Sağa Döndür" class="py-2 rounded-lg text-xs bg-white/5 hover:bg-white/15 border border-white/10">↻ 90°</button>
+                <button id="rs-flip-h" type="button" title="Yatay Çevir" class="py-2 rounded-lg text-xs bg-white/5 hover:bg-white/15 border border-white/10">⇄ Yatay</button>
+                <button id="rs-flip-v" type="button" title="Dikey Çevir" class="py-2 rounded-lg text-xs bg-white/5 hover:bg-white/15 border border-white/10">⇅ Dikey</button>
+                <button id="rs-reset-transform" type="button" title="Sıfırla" class="py-2 rounded-lg text-xs bg-white/5 hover:bg-rose-500/20 border border-white/10">Sıfırla</button>
+              </div>
+            </div>
+
+            <!-- Format & Quality -->
+            <div class="rounded-xl bg-slate-900/60 border border-white/10 p-4 space-y-3">
+              <div>
+                <label for="rs-format-select" class="block text-xs text-slate-400 mb-1">Çıktı Formatı</label>
+                <select id="rs-format-select" class="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/15 text-xs text-white focus:outline-none">
+                  <option value="image/jpeg">JPEG (.jpg) — Küçük dosya boyutu</option>
+                  <option value="image/webp">WEBP (.webp) — Modern web sıkıştırması</option>
+                  <option value="image/png">PNG (.png) — Kayıpsız / Şeffaf</option>
+                </select>
+              </div>
+              <div id="rs-quality-wrap" class="space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <label for="rs-quality-range" class="text-slate-300">Sıkıştırma Kalitesi</label>
+                  <span id="rs-quality-val" class="font-mono text-sky-400">90%</span>
+                </div>
+                <input id="rs-quality-range" type="range" min="10" max="100" step="5" value="90" class="w-full accent-sky-500">
+              </div>
+            </div>
+
+            <!-- Save Buttons -->
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <button id="rs-save-current-btn" type="button" class="btn-primary flex-1 px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold">
+                Seçili Fotoğrafı Kaydet...
+              </button>
+              <button id="rs-save-zip-btn" type="button" class="hidden btn-solid px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">
+                Tümünü ZIP Kaydet...
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Live Preview -->
+          <div class="lg:col-span-7 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-xl bg-slate-900/70 border border-white/10 p-3">
+                <span class="block text-[11px] text-slate-400">Orijinal</span>
+                <p id="rs-orig-dims" class="text-sm font-semibold font-mono text-white mt-0.5">—</p>
+                <p id="rs-orig-size" class="text-xs text-slate-400">—</p>
+              </div>
+              <div class="rounded-xl bg-slate-900/70 border border-sky-500/30 p-3">
+                <span class="block text-[11px] text-sky-400">Yeni Çıktı (Tahmini)</span>
+                <p id="rs-new-dims" class="text-sm font-semibold font-mono text-white mt-0.5">—</p>
+                <p id="rs-new-size" class="text-xs text-emerald-400 font-medium">—</p>
+              </div>
+            </div>
+
+            <div class="checkerboard-bg rounded-xl border border-white/10 p-4 flex items-center justify-center min-h-[300px] max-h-[460px] overflow-hidden">
+              <canvas id="rs-preview-canvas" class="max-w-full max-h-[420px] object-contain rounded shadow-lg"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 7: KREDİ & MEVDUAT FAİZİ HESAPLAMA                  -->
+    <!-- ========================================================= -->
+    <section id="panel-finance" role="tabpanel" class="hidden glass-card rounded-2xl p-5 sm:p-7 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-white">Kredi ve Mevduat Faizi Hesaplayıcı</h2>
+          <p class="text-sm text-slate-400 mt-0.5">KKDF, BSMV ve stopaj oranlarıyla Türkiye mevzuatına uygun aylık kredi ödeme planı ve net mevduat getirisi hesaplayın.</p>
+        </div>
+        <span class="text-xs font-mono px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-amber-300 self-start">TR Finans</span>
+      </div>
+
+      <!-- Finance Sub-Tabs -->
+      <div class="flex flex-wrap gap-2 border-b border-white/10 pb-4">
+        <button type="button" data-fin-tab="loan" class="fin-subtab active px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition-all">
+          Kredi Hesaplama
+        </button>
+        <button type="button" data-fin-tab="deposit" class="fin-subtab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition-all">
+          Mevduat Faizi Hesaplama
+        </button>
+      </div>
+
+      <!-- Sub-panel A: Kredi Hesaplama -->
+      <div id="fin-panel-loan" class="space-y-6">
+        <!-- Loan Type Presets -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-loan-type="ihtiyac" class="loan-type-btn active px-3.5 py-2 rounded-lg text-xs font-medium border transition-all">İhtiyaç Kredisi (KKDF %15 / BSMV %15)</button>
+          <button type="button" data-loan-type="tasit" class="loan-type-btn px-3.5 py-2 rounded-lg text-xs font-medium border transition-all">Taşıt Kredisi (KKDF %15 / BSMV %15)</button>
+          <button type="button" data-loan-type="konut" class="loan-type-btn px-3.5 py-2 rounded-lg text-xs font-medium border transition-all">Konut Kredisi (Vergisiz %0)</button>
+          <button type="button" data-loan-type="ozel" class="loan-type-btn px-3.5 py-2 rounded-lg text-xs font-medium border transition-all">Özel Oran</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label for="loan-amount" class="block text-xs text-slate-400 mb-1">Kredi Tutarı (₺)</label>
+            <input id="loan-amount" type="number" min="100" step="1000" value="250000" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+          </div>
+          <div>
+            <label for="loan-term" class="block text-xs text-slate-400 mb-1">Vade (Ay)</label>
+            <input id="loan-term" type="number" min="1" max="360" step="1" value="24" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+          </div>
+          <div>
+            <label for="loan-rate" class="block text-xs text-slate-400 mb-1">Aylık Faiz (%)</label>
+            <input id="loan-rate" type="number" min="0" max="50" step="0.01" value="3.49" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+          </div>
+          <div>
+            <label for="loan-kkdf" class="block text-xs text-slate-400 mb-1">KKDF (%)</label>
+            <input id="loan-kkdf" type="number" min="0" max="100" step="0.5" value="15" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+          </div>
+          <div>
+            <label for="loan-bsmv" class="block text-xs text-slate-400 mb-1">BSMV (%)</label>
+            <input id="loan-bsmv" type="number" min="0" max="100" step="0.5" value="15" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Loan KPIs -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-xl bg-slate-900/80 border border-indigo-500/30 p-4">
+            <span class="text-xs text-slate-400">Aylık Taksit</span>
+            <p id="loan-monthly-pay" class="text-xl font-bold font-mono text-white mt-1">—</p>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-white/10 p-4">
+            <span class="text-xs text-slate-400">Toplam Geri Ödeme</span>
+            <p id="loan-total-pay" class="text-xl font-bold font-mono text-white mt-1">—</p>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-white/10 p-4">
+            <span class="text-xs text-slate-400">Toplam Faiz + Vergiler</span>
+            <p id="loan-total-interest" class="text-xl font-bold font-mono text-amber-400 mt-1">—</p>
+            <p id="loan-tax-breakdown" class="text-[11px] text-slate-400 mt-1">—</p>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-white/10 p-4">
+            <span class="text-xs text-slate-400">Yıllık Efektif Maliyet</span>
+            <p id="loan-effective-annual" class="text-xl font-bold font-mono text-cyan-400 mt-1">—</p>
+          </div>
+        </div>
+
+        <!-- Schedule Export & Table -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-white">Aylık Ödeme Planı (Amortisman Tablosu)</h3>
+            <div class="flex items-center gap-2">
+              <button id="loan-export-csv" type="button" class="btn-solid px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white">CSV Kaydet...</button>
+              <button id="loan-export-xlsx" type="button" class="btn-solid px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Excel (.xlsx) Kaydet...</button>
+            </div>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-[#0b0f19]/80 overflow-x-auto max-h-80 custom-scroll">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-900 text-slate-200 sticky top-0">
+                <tr>
+                  <th class="px-3 py-2.5 border-b border-white/10">Taksit</th>
+                  <th class="px-3 py-2.5 border-b border-white/10">Taksit Tutarı</th>
+                  <th class="px-3 py-2.5 border-b border-white/10">Anapara</th>
+                  <th class="px-3 py-2.5 border-b border-white/10">Faiz</th>
+                  <th class="px-3 py-2.5 border-b border-white/10">KKDF</th>
+                  <th class="px-3 py-2.5 border-b border-white/10">BSMV</th>
+                  <th class="px-3 py-2.5 border-b border-white/10">Kalan Anapara</th>
+                </tr>
+              </thead>
+              <tbody id="loan-schedule-body" class="divide-y divide-white/5 text-slate-300 font-mono"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-panel B: Mevduat Faizi Hesaplama -->
+      <div id="fin-panel-deposit" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-dep-type="tl" class="dep-type-btn active px-3.5 py-2 rounded-lg text-xs font-medium border transition-all">TL Mevduat (Güncel Stopaj)</button>
+          <button type="button" data-dep-type="dth" class="dep-type-btn px-3.5 py-2 rounded-lg text-xs font-medium border transition-all">Döviz Hesabı / DTH (%25 Stopaj)</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label for="dep-amount" class="block text-xs text-slate-400 mb-1">Anapara Tutarı (₺)</label>
+            <input id="dep-amount" type="number" min="100" step="1000" value="500000" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+          </div>
+          <div>
+            <label for="dep-rate" class="block text-xs text-slate-400 mb-1">Yıllık Faiz Oranı (%)</label>
+            <input id="dep-rate" type="number" min="0" max="200" step="0.1" value="45" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+          </div>
+          <div>
+            <label for="dep-days" class="block text-xs text-slate-400 mb-1">Vade Süresi (Gün)</label>
+            <input id="dep-days" type="number" min="1" max="1825" step="1" value="32" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+          </div>
+          <div>
+            <label for="dep-stopaj" class="block text-xs text-slate-400 mb-1">Stopaj Kesintisi (%)</label>
+            <input id="dep-stopaj" type="number" min="0" max="100" step="0.5" value="17.5" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400">Hızlı Vade:</span>
+            <button type="button" data-days="32" class="dep-day-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-white/10 border border-white/10">32 Gün</button>
+            <button type="button" data-days="45" class="dep-day-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-white/10 border border-white/10">45 Gün</button>
+            <button type="button" data-days="92" class="dep-day-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-white/10 border border-white/10">92 Gün</button>
+            <button type="button" data-days="181" class="dep-day-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-white/10 border border-white/10">181 Gün</button>
+            <button type="button" data-days="365" class="dep-day-preset px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-white/10 border border-white/10">365 Gün</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="dep-compounding" type="checkbox" class="accent-emerald-500">
+              <span>Vade Sonunda Bileşik Yenile</span>
+            </label>
+            <div id="dep-periods-wrap" class="hidden flex items-center gap-2">
+              <label for="dep-periods" class="text-xs text-slate-400">Dönem:</label>
+              <input id="dep-periods" type="number" min="2" max="36" value="6" class="w-16 px-2 py-1 rounded-lg bg-[#0b0f19] border border-white/15 text-xs font-mono text-white">
+            </div>
+          </div>
+        </div>
+
+        <!-- Deposit KPIs -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-xl bg-slate-900/80 border border-emerald-500/30 p-4">
+            <span class="text-xs text-slate-400">Net Faiz Kazancı</span>
+            <p id="dep-net-interest" class="text-xl font-bold font-mono text-emerald-400 mt-1">—</p>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-white/10 p-4">
+            <span class="text-xs text-slate-400">Vade Sonu Toplam Bakiye</span>
+            <p id="dep-maturity-total" class="text-xl font-bold font-mono text-white mt-1">—</p>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-white/10 p-4">
+            <span class="text-xs text-slate-400">Brüt Faiz / Stopaj</span>
+            <p id="dep-gross-interest" class="text-base font-bold font-mono text-slate-200 mt-1">—</p>
+            <p id="dep-stopaj-amount" class="text-xs font-mono text-rose-400 mt-0.5">—</p>
+          </div>
+          <div class="rounded-xl bg-slate-900/80 border border-white/10 p-4">
+            <span class="text-xs text-slate-400">Efektif Net Yıllık Getiri</span>
+            <p id="dep-effective-net-rate" class="text-xl font-bold font-mono text-cyan-400 mt-1">—</p>
+          </div>
+        </div>
+
+        <div id="dep-schedule-wrap" class="hidden rounded-xl border border-white/10 bg-[#0b0f19]/80 overflow-x-auto max-h-64 custom-scroll">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-900 text-slate-200 sticky top-0">
+              <tr>
+                <th class="px-3 py-2 border-b border-white/10">Dönem</th>
+                <th class="px-3 py-2 border-b border-white/10">Başlangıç Anapara</th>
+                <th class="px-3 py-2 border-b border-white/10">Brüt Faiz</th>
+                <th class="px-3 py-2 border-b border-white/10">Stopaj</th>
+                <th class="px-3 py-2 border-b border-white/10">Net Faiz</th>
+                <th class="px-3 py-2 border-b border-white/10">Dönem Sonu</th>
+              </tr>
+            </thead>
+            <tbody id="dep-schedule-body" class="divide-y divide-white/5 text-slate-300 font-mono"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 8: ENFLASYON HESAPLAYICI (TCMB)                     -->
+    <!-- ========================================================= -->
+    <section id="panel-inflation" role="tabpanel" class="hidden glass-card rounded-2xl p-5 sm:p-7 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-white">Enflasyon Hesaplayıcı (TCMB)</h2>
+          <p class="text-sm text-slate-400 mt-0.5">T.C. Merkez Bankası'nın resmi enflasyon hesaplayıcı sayfasına tek tıkla ulaşın veya sekme açılışında otomatik açın.</p>
+        </div>
+        <span class="text-xs font-mono px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-teal-300 self-start">TCMB Herkes İçin Ekonomi</span>
+      </div>
+
+      <!-- TCMB Official Card -->
+      <div class="rounded-2xl bg-slate-900/75 border border-teal-500/30 p-5 sm:p-6 space-y-4">
+        <div class="space-y-1.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-teal-400">Resmi TCMB Bağlantısı</span>
+          <p class="text-xs sm:text-sm font-mono break-all text-slate-200 bg-[#0b0f19] border border-white/10 rounded-xl px-3.5 py-2.5">
+            https://herkesicin.tcmb.gov.tr/wps/wcm/connect/ekonomi/hie/icerik/enflasyon+hesaplayici
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <a id="inf-open-tab-link"
+            href="https://herkesicin.tcmb.gov.tr/wps/wcm/connect/ekonomi/hie/icerik/enflasyon+hesaplayici"
+            target="_blank" rel="noopener noreferrer"
+            class="btn-primary px-5 py-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2">
+            <span>TCMB Enflasyon Hesaplayıcı'yı Aç</span>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+            </svg>
+          </a>
+          <button id="inf-open-window-btn" type="button" class="px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 transition-colors">
+            Ayrı Pencerede Aç
+          </button>
+          <button id="inf-copy-link-btn" type="button" class="px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 transition-colors">
+            Bağlantıyı Kopyala
+          </button>
+        </div>
+
+        <label class="inline-flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer select-none pt-1">
+          <input id="inf-auto-open-chk" type="checkbox" checked class="accent-teal-500 rounded">
+          <span>"Enflasyon Hesaplayıcı" sekmesine tıkladığımda TCMB bağlantısını otomatik olarak yeni sekmede aç</span>
+        </label>
+
+        <p class="text-xs text-slate-400 leading-relaxed border-t border-white/10 pt-3">
+          <strong>Not:</strong> TCMB sunucusu güvenlik politikası gereği (<code class="font-mono">X-Frame-Options: SAMEORIGIN</code>) bu sayfanın başka bir web sitesi içinde çerçeve (<code class="font-mono">iframe</code>) olarak gömülmesine izin vermez. Bu nedenle bağlantı doğrudan güvenli yeni sekme veya pencerede açılır.
+        </p>
+      </div>
+
+      <!-- Offline Purchasing Power Quick Helper -->
+      <div class="rounded-2xl bg-slate-900/60 border border-white/10 p-5 space-y-4">
+        <div>
+          <h3 class="text-sm font-semibold text-white">Hızlı Alım Gücü ve Bileşik Enflasyon Tahmini (Çevrimdışı)</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Belirli bir tutarın yıllık ortalama enflasyon oranıyla gelecekteki karşılığını hızlıca görün.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="inf-amount" class="block text-xs text-slate-400 mb-1">Bugünkü Tutar (₺)</label>
+            <input id="inf-amount" type="number" min="1" step="100" value="10000" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+          </div>
+          <div>
+            <label for="inf-rate" class="block text-xs text-slate-400 mb-1">Yıllık Enflasyon (%)</label>
+            <input id="inf-rate" type="number" min="0" max="500" step="0.5" value="35" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+          </div>
+          <div>
+            <label for="inf-years" class="block text-xs text-slate-400 mb-1">Süre (Yıl)</label>
+            <input id="inf-years" type="number" min="1" max="50" step="1" value="3" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-xl bg-[#0b0f19]/70 border border-white/10 p-3.5">
+            <span class="text-xs text-slate-400">Eşdeğer Gelecek Tutar</span>
+            <p id="inf-future-nominal" class="text-lg font-bold font-mono text-amber-400 mt-1">—</p>
+          </div>
+          <div class="rounded-xl bg-[#0b0f19]/70 border border-white/10 p-3.5">
+            <span class="text-xs text-slate-400">Bugünkü Alım Gücü Karşılığı</span>
+            <p id="inf-purchasing-power" class="text-lg font-bold font-mono text-rose-400 mt-1">—</p>
+          </div>
+          <div class="rounded-xl bg-[#0b0f19]/70 border border-white/10 p-3.5">
+            <span class="text-xs text-slate-400">Kümülatif Enflasyon</span>
+            <p id="inf-cumulative-rate" class="text-lg font-bold font-mono text-teal-400 mt-1">—</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/5 py-5 text-center text-xs text-slate-500">
+    <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>YerelStüdyo • Sıfır sunucu, %100 istemci taraflı (Client-Side) dosya işleme</span>
+      <span>GitHub Pages &amp; localhost uyumlu statik web uygulaması</span>
+    </div>
+  </footer>
+
+  <!-- Save Location Prompt Modal -->
+  <div id="save-dialog-modal" role="dialog" aria-modal="true" aria-labelledby="save-dialog-title"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="modal-surface w-full max-w-md rounded-2xl border border-white/15 bg-slate-900 p-6 shadow-2xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="save-dialog-title" class="text-base font-bold text-white">Çıktıyı Kaydet</h3>
+          <p id="save-dialog-desc" class="text-xs text-slate-400 mt-1">Dosyanın kaydedileceği klasörü ve adı belirleyin.</p>
+        </div>
+      </div>
+
+      <div id="save-dialog-filename-wrap" class="space-y-1.5">
+        <label for="save-dialog-filename-input" class="block text-xs text-slate-400">Dosya Adı</label>
+        <input id="save-dialog-filename-input" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0f19] border border-white/15 text-sm font-mono text-white focus:outline-none focus:border-indigo-500">
+      </div>
+
+      <p id="save-dialog-meta" class="text-xs font-mono text-slate-300 bg-[#0b0f19]/60 border border-white/10 rounded-lg px-3 py-2"></p>
+      <p id="save-dialog-note" class="hidden text-[11px] text-amber-300 leading-relaxed"></p>
+
+      <div class="flex items-center justify-end gap-2.5 pt-1">
+        <button id="save-dialog-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300">
+          İptal
+        </button>
+        <button id="save-dialog-confirm-btn" type="button" class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold">
+          Kaydedilecek Konumu Seç...
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+</body>
+</html>
